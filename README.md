@@ -1,0 +1,148 @@
+# Spatius MCP Server
+
+Connect your agent to the official hosted Spatius MCP Server at `https://mcp.spatius.ai/mcp` over **Streamable HTTP**. List and create 3D Avatars, render talking-avatar videos, and track jobs. The server is registered as [`ai.spatius/mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=ai.spatius) in the Official MCP Registry.
+
+Configure your App ID and API key manually in HTTP headers. The server does not support browser sign-in (OAuth) or dynamic client registration (DCR).
+
+> The separate documentation search server at `https://docs.spatius.ai/mcp` requires no authentication. Never send your App ID or API key to that endpoint.
+
+## Before you start
+
+Create a dedicated application in [Spatius Studio](https://app.spatius.ai) so you can rotate its key independently. Store `SPATIUS_APP_ID` and `SPATIUS_API_KEY` from that same application only in the local environment that launches your MCP client. Keep credentials out of chat, URLs, prompts, tool arguments, source control, and client-side code.
+
+## Connect a client
+
+### Claude Code
+
+Run this command in a POSIX shell. Keep the single quotes so the shell passes the variable references to Claude Code. Double quotes would expand the values and save the credentials in plain text.
+
+```bash
+claude mcp add --transport http --scope user spatius https://mcp.spatius.ai/mcp --header 'Authorization: Bearer ${SPATIUS_APP_ID}:${SPATIUS_API_KEY}'
+```
+
+For project scope instead, add this entry to `.mcp.json` in the project root.
+
+```json
+{
+  "mcpServers": {
+    "spatius": {
+      "type": "http",
+      "url": "https://mcp.spatius.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${SPATIUS_APP_ID}:${SPATIUS_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+### Codex
+
+Add this section to `~/.codex/config.toml`. The values in `env_http_headers` are environment variable names. Codex reads their values at startup.
+
+```toml
+[mcp_servers.spatius]
+url = "https://mcp.spatius.ai/mcp"
+env_http_headers = { "X-App-ID" = "SPATIUS_APP_ID", "X-API-Key" = "SPATIUS_API_KEY" }
+```
+
+### Cursor
+
+Add this entry to `.cursor/mcp.json` in the project root. For a remote server, use environment references in `headers`. The `envFile` setting only works with local stdio servers.
+
+```json
+{
+  "mcpServers": {
+    "spatius": {
+      "url": "https://mcp.spatius.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:SPATIUS_APP_ID}:${env:SPATIUS_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+### Other clients
+
+Choose **Streamable HTTP**. Send `POST` requests directly to `https://mcp.spatius.ai/mcp` without redirects. Have your client inject exactly one of these formats on every request.
+
+| Format | HTTP headers |
+| --- | --- |
+| Single token | `Authorization: Bearer <appId>:<apiKey>` |
+| Separate headers | `X-App-ID: <appId>` and `X-API-Key: <apiKey>` |
+
+For raw HTTP, also send `Content-Type: application/json` and `Accept: application/json, text/event-stream`. After initialization, include `MCP-Protocol-Version` on every subsequent request. Set it to the negotiated version from `result.protocolVersion` in the `initialize` response. Then try this read-only request.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": { "name": "spatius_video_list", "arguments": { "pageSize": 1 } }
+}
+```
+
+## Agent Skill
+
+Install the [Spatius Agent Skill](https://docs.spatius.ai/skill.md) for integration guidance and MCP best practices.
+
+```bash
+npx skills add https://docs.spatius.ai
+```
+
+## Verify read access
+
+Restart your client and call `spatius_video_list` with `{"pageSize": 1}`. Both `initialize` and `tools/list` check credential format only. Neither validates the key pair, quota, or account access.
+
+On success, `result.isError` is `false`. Check `result.structuredContent.pagination` and, if present, `result.structuredContent.jobs`. An empty page can still mean success. Call `spatius_avatar_list` separately to check access to your own Avatars. Neither read confirms creation access.
+
+## Available tools
+
+### Reads and job status
+
+For all three lists, pass each nonempty `pagination.nextPageToken` unchanged as the next `pageToken`, even after an empty page. Keep the same `pageSize` and filters.
+
+| Tool | Purpose |
+| --- | --- |
+| `spatius_avatar_list` | Page through Avatars your account owns. |
+| `spatius_avatar_get` | Look up one of your own Avatars by `avatarId`. |
+| `spatius_avatar_job_list` | List Avatar creation jobs by status and page. |
+| `spatius_avatar_job_get` | Poll by `jobId` every 5–10 seconds. Use `job.avatarId` only after success. |
+| `spatius_video_list` | List video jobs by status and page across your account's apps and Studio. |
+| `spatius_video_get` | Check progress and errors. Only a successful, unexpired job can return a download link. Check `videoUrlExpiresAt` for link expiry. On `503`, repeat this read. |
+
+For older video jobs, `source` can be an empty string or absent in both list and detail responses. Billing fields can also be absent.
+
+Refreshing the link does not extend the retention deadline in `job.expiresAt`. Download the MP4 without App credentials.
+
+### Creation
+
+| Tool | Purpose |
+| --- | --- |
+| `spatius_video_create` | Submit `avatarId` and exactly one of `audioUrl` or `script`. Include `script.text` and `script.voiceId` for scripts. Optional fields include `script.language` and `script.speed`. For retries, reuse the original `requestId` (optional UUID) and identical body. Poll with `spatius_video_get` about every 15 seconds. |
+| `spatius_avatar_create` | Create an Avatar from a portrait `imageUrl` and an optional `name`. Confirm image rights and access approval first. Acceptance reserves Avatar Creations quota. |
+
+## Costs and approvals
+
+**Get explicit human approval before calling `spatius_video_create` or `spatius_avatar_create`.** The server does not enforce this step. Never resubmit a creation request automatically.
+
+- **Videos** — `spatius_video_create` is available by default, subject to your plan, balance, and account restrictions. You do not need Avatar creation access. Check [video generation pricing](https://docs.spatius.ai/pricing/video-generation).
+- **Custom Avatars** — Only `spatius_avatar_create` requires a [separate access application](https://app.spatius.ai/feedback/create). Confirm image rights and check [Avatar Creation pricing](https://docs.spatius.ai/pricing/custom-avatar-creation). An accepted request reserves quota.
+
+There is no default Avatar. Pass an existing Avatar UUID as `avatarId`. Use `spatius_avatar_list` for Avatars you own or copy a public Avatar ID from the [Studio Avatar library](https://app.spatius.ai/avatars/library).
+
+There is no API to list voices with your API key. Supply your own `script.voiceId` from your speech service or use `audioUrl` instead of `script`.
+
+### Safe retries
+
+For video creation, save an optional UUID as the idempotency key `requestId` with the original request body before asking for approval. MCP neither generates nor returns it. Without it, every submission creates a new request.
+
+If a submission times out or its outcome is unclear, check existing jobs first. A missing list entry does not rule out a submission.
+
+- **Video** — Check `spatius_video_list` and follow an existing job with `spatius_video_get`. The list cannot search or deduplicate by `requestId`. If you lack the original key or body, stop and contact support. If the outcome remains uncertain and you have both, get explicit confirmation before retrying with the original key and identical body. After a terminal failure, fix the cause and use a new UUID after approval.
+- **Avatar** — Check `spatius_avatar_job_list` and follow an existing job with `spatius_avatar_job_get`. Avatar creation has no retry key. Reconcile the outcome manually and contact support if it remains unclear.
+
+## Official links
+
+[Docs](https://docs.spatius.ai/agent-tools/mcp) · [Agent Skill](https://docs.spatius.ai/skill.md) · [Spatius Studio](https://app.spatius.ai) · [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=ai.spatius) · [Health Check](https://mcp.spatius.ai/healthz)
