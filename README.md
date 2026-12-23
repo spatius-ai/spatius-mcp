@@ -97,6 +97,16 @@ Restart your client and call `spatius_video_list` with `{"pageSize": 1}`. Both `
 
 On success, `result.isError` is `false`. Check `result.structuredContent.pagination` and, if present, `result.structuredContent.jobs`. An empty page can still mean success. Call `spatius_avatar_list` separately to check access to your own Avatars. Neither read confirms creation access.
 
+## Examples
+
+### Talking-avatar video in n8n (2 minutes)
+
+1. Import [`examples/n8n-mcp-talking-video.json`](./examples/n8n-mcp-talking-video.json) into n8n. It uses the built-in `@n8n/n8n-nodes-langchain.mcpClientTool` node, so you don't need to install a custom node.
+2. In **Spatius MCP Server**, create a **Bearer Auth** credential and set **Token** to `<SPATIUS_APP_ID>:<SPATIUS_API_KEY>`. Select your model credential in **Chat Model (Swappable)**.
+3. Click **Open Chat** and run a read-only check first. Try “List the Spatius Avatars I own and show my most recent video job. Do not create anything.”
+
+The agent is instructed to ask for explicit human approval before creating a video. For idempotent retries, reuse the same optional UUID `requestId` and the identical request body after confirming the retry.
+
 ## Available tools
 
 ### Reads and job status

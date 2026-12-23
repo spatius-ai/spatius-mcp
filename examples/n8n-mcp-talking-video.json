@@ -1,0 +1,184 @@
+{
+  "name": "Spatius Remote MCP — Talking-Avatar Video Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "public": false,
+        "options": {
+          "title": "Spatius Talking-Avatar Video Agent",
+          "subtitle": "Connects directly to https://mcp.spatius.ai/mcp (no custom node required)."
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -380,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a Spatius talking-avatar video production assistant connected to the hosted Spatius MCP Server (https://mcp.spatius.ai/mcp).\n\nFollow these strict rules on every request:\n1. Read first: Call spatius_avatar_list to show the user's available Avatars and IDs (or accept a public Avatar UUID the user copied from https://app.spatius.ai/avatars/library). Do not invent an avatarId or voiceId.\n2. Input rule: spatius_video_create accepts an avatarId plus EITHER audioUrl OR script (requiring both script.text and script.voiceId). There is no voice-listing API; if the user has no voiceId, ask for an audioUrl instead.\n3. Mandatory human approval before spending credits: Before calling spatius_video_create, draft the exact payload, generate a fresh UUID v4 for requestId, link the official pricing page (https://docs.spatius.ai/pricing/video-generation), and stop to ask for explicit confirmation. Never submit a video job without the user's reply.\n4. Safe retries: If spatius_video_create times out, call spatius_video_list first. Only retry after user confirmation using the exact same requestId and request body.\n5. Polling & delivery: After submission, poll spatius_video_get every ~15 seconds until succeeded or failed. On succeeded, return videoUrl, videoUrlExpiresAt, and job.expiresAt. On 503 during link refresh, repeat spatius_video_get rather than creating a new video."
+        }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Spatius Video Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        -80,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Chat Model (Swappable)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -220,
+        360
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_LLM_CREDENTIAL_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -40,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://mcp.spatius.ai/mcp",
+        "serverTransport": "httpStreamable",
+        "authentication": "bearerAuth",
+        "include": "selected",
+        "includeTools": [
+          "spatius_avatar_list",
+          "spatius_video_list",
+          "spatius_video_create",
+          "spatius_video_get"
+        ],
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Spatius MCP Server",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        180,
+        360
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "REPLACE_WITH_YOUR_SPATIUS_BEARER_CREDENTIAL_ID",
+          "name": "Spatius MCP Bearer (appId:apiKey)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Setup (2 minutes)\n1. Create an App in **Spatius Studio** (https://app.spatius.ai) and copy its App ID + API Key.\n2. Open **Spatius MCP Server** node -> create a **Bearer Auth** credential with Token set to:\n   `<SPATIUS_APP_ID>:<SPATIUS_API_KEY>`\n   (n8n automatically sends `Authorization: Bearer <appId>:<apiKey>`).\n3. Select your LLM credential in **Chat Model (Swappable)**.\n4. Click **Open Chat** and test read-only first:\n   `List my Spatius Avatars and show 1 recent video job. Do not create anything.`\n\nDocs: https://docs.spatius.ai/agent-tools/mcp",
+        "height": 290,
+        "width": 440
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Sticky Note — Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -380,
+        -220
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Spatius Video Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Model (Swappable)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Spatius Video Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Spatius Video Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Spatius MCP Server": {
+      "ai_tool": [
+        [
+          {
+            "node": "Spatius Video Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "mcp"
+    },
+    {
+      "name": "spatius"
+    },
+    {
+      "name": "video-generation"
+    }
+  ]
+}
