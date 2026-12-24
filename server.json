@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ai.spatius/mcp",
   "title": "Spatius",
-  "description": "List and create Spatius 3D Avatars and render downloadable talking-avatar videos via OpenAPI.",
-  "version": "1.0.0",
+  "description": "Find and create 3D Avatars, render talking videos, track jobs and check Credits and subscriptions.",
+  "version": "1.0.1",
   "websiteUrl": "https://docs.spatius.ai/agent-tools/mcp",
   "icons": [
     {
