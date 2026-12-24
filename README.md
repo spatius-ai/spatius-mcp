@@ -1,5 +1,7 @@
 # Spatius MCP Server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-spatius-ai-spatius-mcp-a8e15244/badge.svg)](https://www.tensorblock.co/mcp/servers/github-spatius-ai-spatius-mcp-a8e15244)
+
 Connect your agent to the official hosted Spatius MCP Server at `https://mcp.spatius.ai/mcp` over **Streamable HTTP**. List and create 3D Avatars, render talking-avatar videos, and track jobs. The server is registered as [`ai.spatius/mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=ai.spatius) in the Official MCP Registry.
 
 Configure your App ID and API key manually in HTTP headers. The server does not support browser sign-in (OAuth) or dynamic client registration (DCR).
