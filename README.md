@@ -99,6 +99,10 @@ On success, `result.isError` is `false`. Check `result.structuredContent.paginat
 
 ## Examples
 
+### Check the catalog and account without creating a job
+
+Run the four [read-only requests](./examples/read-only.json) one at a time through your configured MCP client. The catalog uses the default Prism filter. The custom list requests successful creations only. Check `result.isError` before using `result.structuredContent`. The example does not create jobs or change subscriptions.
+
 ### Talking-avatar video in n8n (2 minutes)
 
 1. Import [`examples/n8n-mcp-talking-video.json`](./examples/n8n-mcp-talking-video.json) into n8n. It uses the built-in `@n8n/n8n-nodes-langchain.mcpClientTool` node, so you don't need to install a custom node.
@@ -108,6 +112,8 @@ On success, `result.isError` is `false`. Check `result.structuredContent.paginat
 The agent is instructed to ask for explicit human approval before creating a video. For idempotent retries, reuse the same optional UUID `requestId` and the identical request body after confirming the retry.
 
 ## Available tools
+
+The server exposes ten reads and two creation tools. Refresh your client's tool list if any are missing.
 
 ### Reads and job status
 
@@ -130,7 +136,7 @@ All four new reads require App credentials, even for the public catalog. Apps on
 
 For older video jobs, `source` can be an empty string or absent in both list and detail responses. Billing fields can also be absent.
 
-Refreshing the link does not extend the retention deadline in `job.expiresAt`. Download the MP4 without App credentials.
+Refreshing the link does not extend the retention deadline in `job.expiresAt`. Download the file at `videoUrl` without App credentials. Videos with a background use MP4. Transparent videos use WebM.
 
 ### Creation
 
@@ -146,7 +152,11 @@ Refreshing the link does not extend the retention deadline in `job.expiresAt`. D
 - **Videos** — `spatius_video_create` is available by default, subject to your plan, balance, and account restrictions. You do not need Avatar creation access. Check [video generation pricing](https://docs.spatius.ai/pricing/video-generation).
 - **Custom Avatars** — Only `spatius_avatar_create` requires a [separate access application](https://app.spatius.ai/feedback/create). Confirm image rights and check [Avatar Creation pricing](https://docs.spatius.ai/pricing/custom-avatar-creation). An accepted request reserves quota.
 
-Video requires a Prism Avatar. There is no default. Pass the `id` from `spatius_public_avatar_list` or `spatius_avatar_list` as `avatarId`. For a successful custom creation, use its `avatarId`. A public ID need not appear in your owned list.
+Video requires a Prism Avatar. There is no default.
+
+- Public Avatars — Keep the default Prism filter in `spatius_public_avatar_list` and pass the selected `id` as `avatarId`. A public ID need not appear in your owned list.
+- Custom Avatars — Use the `avatarId` from a `spatius_custom_avatar_list` record with `status=CUSTOM_AVATAR_STATUS_SUCCESS` and `avatarModel=prism`. The list item `id` can change.
+- Unknown model — Confirm the model in [Studio](https://app.spatius.ai/avatars/library). Never infer it from a UUID or `spatius_avatar_list`.
 
 There is no API to list voices with your API key. Supply your own `script.voiceId` from your speech service or use `audioUrl` instead of `script`.
 

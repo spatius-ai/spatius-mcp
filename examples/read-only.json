@@ -1,0 +1,45 @@
+[
+  {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "spatius_public_avatar_list",
+      "arguments": {
+        "pageSize": 3
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "spatius_custom_avatar_list",
+      "arguments": {
+        "pageSize": 3,
+        "statuses": [
+          "CUSTOM_AVATAR_STATUS_SUCCESS"
+        ]
+      }
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "spatius_credits_get",
+      "arguments": {}
+    }
+  },
+  {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": {
+      "name": "spatius_subscription_get",
+      "arguments": {}
+    }
+  }
+]
