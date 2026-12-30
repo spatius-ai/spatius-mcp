@@ -101,7 +101,7 @@ On success, `result.isError` is `false`. Check `result.structuredContent.paginat
 
 ### Check the catalog and account without creating a job
 
-Run the four [read-only requests](./examples/read-only.json) one at a time through your configured MCP client. The catalog uses the default Prism filter. The custom list requests successful creations only. Check `result.isError` before using `result.structuredContent`. The example does not create jobs or change subscriptions.
+Run the four [read-only requests](./examples/read-only.json) one at a time through your configured MCP client. The public catalog uses the default Prism filter. The second request lists Avatars your account owns. Check `result.isError` before using `result.structuredContent`. The example does not create jobs or change subscriptions.
 
 ### Talking-avatar video in n8n (2 minutes)
 
@@ -113,7 +113,7 @@ The agent is instructed to ask for explicit human approval before creating a vid
 
 ## Available tools
 
-The server exposes ten reads and two creation tools. Refresh your client's tool list if any are missing.
+The server exposes nine reads and two creation tools. Refresh your client's tool list if any are missing.
 
 ### Reads and job status
 
@@ -122,7 +122,6 @@ For each list, pass a nonempty `pagination.nextPageToken` unchanged as the next 
 | Tool | Purpose |
 | --- | --- |
 | `spatius_public_avatar_list` | Browse public Avatars. Defaults to Prism. Pass `{"avatarModels":["prism","spectrum"]}` for both models or `excludeAvatarIds` to skip specific UUIDs. |
-| `spatius_custom_avatar_list` | Browse Studio and API creations with progress and failures. Filter with e.g. `{"statuses":["CUSTOM_AVATAR_STATUS_GENERATING","CUSTOM_AVATAR_STATUS_FAILURE"]}`. `counts` covers all statuses. Poll individual jobs with the original `jobId`, since the list item `id` can change. |
 | `spatius_credits_get` | Read available Credits with `{}`. A limited balance is an integer string truncated toward zero. Unlimited accounts omit the amount. A failed read means the balance is unknown. |
 | `spatius_subscription_get` | Read your plan, status, real-time connection and session limits, and scheduled changes with `{}`. Monthly Credits are the plan allowance. Subtracting the current balance does not give usage. |
 | `spatius_avatar_list` | Page through Avatars your account owns. |
@@ -132,7 +131,7 @@ For each list, pass a nonempty `pagination.nextPageToken` unchanged as the next 
 | `spatius_video_list` | List video jobs by status and page across your account's apps and Studio. |
 | `spatius_video_get` | Check progress and errors. Only a successful, unexpired job can return a download link. Check `videoUrlExpiresAt` for link expiry. On `503`, repeat this read. |
 
-All four new reads require App credentials, even for the public catalog. Apps on the same account share the balance, subscription, custom assets and read limits. The custom list requires an existing Open API policy (`403` if missing), even though creation need not be enabled. A balance check cannot guarantee a job will be accepted or tell you the Avatar Creations quota.
+All reads require App credentials, even for the public catalog. Apps on the same account share the balance, subscription, custom assets and read limits. A balance check cannot guarantee a job will be accepted or tell you the Avatar Creations quota.
 
 For older video jobs, `source` can be an empty string or absent in both list and detail responses. Billing fields can also be absent.
 
@@ -155,7 +154,7 @@ Refreshing the link does not extend the retention deadline in `job.expiresAt`. D
 Video requires a Prism Avatar. There is no default.
 
 - Public Avatars — Keep the default Prism filter in `spatius_public_avatar_list` and pass the selected `id` as `avatarId`. A public ID need not appear in your owned list.
-- Custom Avatars — Use the `avatarId` from a `spatius_custom_avatar_list` record with `status=CUSTOM_AVATAR_STATUS_SUCCESS` and `avatarModel=prism`. The list item `id` can change.
+- Custom Avatars — For a confirmed Prism Avatar, pass its `id` from `spatius_avatar_list` as `avatarId` or use `job.avatarId` from a successful `spatius_avatar_job_get` response.
 - Unknown model — Confirm the model in [Studio](https://app.spatius.ai/avatars/library). Never infer it from a UUID or `spatius_avatar_list`.
 
 There is no API to list voices with your API key. Supply your own `script.voiceId` from your speech service or use `audioUrl` instead of `script`.
