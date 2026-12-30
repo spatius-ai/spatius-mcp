@@ -15,9 +15,12 @@
     "id": 2,
     "method": "tools/call",
     "params": {
-      "name": "spatius_avatar_list",
+      "name": "spatius_custom_avatar_list",
       "arguments": {
-        "pageSize": 3
+        "pageSize": 3,
+        "statuses": [
+          "CUSTOM_AVATAR_STATUS_SUCCESS"
+        ]
       }
     }
   },
